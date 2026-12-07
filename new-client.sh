@@ -57,8 +57,8 @@ if [ ! -f "$ENVF" ]; then
 CLIENTE=$CLIENTE
 DOMINIO=$DOMINIO
 APP_KEY=base64:$(openssl rand -base64 32)
-DB_DATABASE=recetario
-DB_USERNAME=recetario
+DB_DATABASE=menu
+DB_USERNAME=menu
 DB_PASSWORD=$(openssl rand -hex 16)
 DB_ROOT_PASSWORD=$(openssl rand -hex 16)
 MAIL_MAILER=${SENDGRID_API_KEY:+smtp}

@@ -4,8 +4,8 @@ services:
   db:
     image: mariadb:11.4
     environment:
-      MARIADB_DATABASE: ${DB_DATABASE:-recetario}
-      MARIADB_USER: ${DB_USERNAME:-recetario}
+      MARIADB_DATABASE: ${DB_DATABASE:-menu}
+      MARIADB_USER: ${DB_USERNAME:-menu}
       MARIADB_PASSWORD: ${DB_PASSWORD:-secret}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
     ports:
@@ -26,8 +26,8 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE:-recetario}
-      DB_USERNAME: ${DB_USERNAME:-recetario}
+      DB_DATABASE: ${DB_DATABASE:-menu}
+      DB_USERNAME: ${DB_USERNAME:-menu}
       DB_PASSWORD: ${DB_PASSWORD:-secret}
       BROADCAST_DRIVER: ${BROADCAST_DRIVER:-log}
       PUSHER_APP_ID: ${PUSHER_APP_ID:-}

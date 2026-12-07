@@ -1,4 +1,4 @@
-# recetario-infra
+# menu-infra
 
 ```
 Internet → Proxy HTTPS (uno por servidor) ─┬→ <cliente>-front  (nginx + PWA Angular/Ionic)
@@ -61,7 +61,7 @@ Antes de empezar:
 export CLIENTE=acme               # solo minúsculas, números y guiones
 export DOMINIO=acme.com           # solo el host, sin https://
 
-git clone <url de este repo> recetario-infra && cd recetario-infra
+git clone <url de este repo> menu-infra && cd menu-infra
 RECAPTCHA_SITE_KEY=xxxx RECAPTCHA_SECRET=yyyy CERTBOT_EMAIL=admin@$DOMINIO \
   ./new-client.sh $CLIENTE $DOMINIO
 ```
@@ -149,9 +149,9 @@ FRONT_REF=master
 ### Respaldos
 
 ```bash
-sudo ./backup-clientes.sh        # todas las bases, en /var/backups/recetario/<cliente> (14 días)
+sudo ./backup-clientes.sh        # todas las bases, en /var/backups/menu/<cliente> (14 días)
 
-gunzip -c /var/backups/recetario/$CLIENTE/AAAA-MM-DD_HHMM.sql.gz | \
+gunzip -c /var/backups/menu/$CLIENTE/AAAA-MM-DD_HHMM.sql.gz | \
   docker compose -p $CLIENTE exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"'
 ```
 

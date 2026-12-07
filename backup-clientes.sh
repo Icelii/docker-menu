@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Respalda la base de datos de TODOS los clientes en /var/backups/recetario/<cliente>/
+# Respalda la base de datos de TODOS los clientes en /var/backups/menu/<cliente>/
 # Conserva 14 días. Prográmalo con cron (diario, 03:00).
 # IMPORTANTE: esto queda en el MISMO servidor.
 set -euo pipefail
 cd "$(dirname "$0")"
-DEST=/var/backups/recetario
+DEST=/var/backups/menu
 DIAS=14
 
 for envf in clientes/*.env; do
