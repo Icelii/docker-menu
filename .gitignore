@@ -1,0 +1,7 @@
+clientes/
+.dev.env
+
+caddy-root.crt
+repos/
+proxy/sites/*.caddy
+proxy/nginx/sites/*.conf

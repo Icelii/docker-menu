@@ -1,0 +1,59 @@
+# Proxy inverso compartido por TODOS los clientes (se levanta una sola vez).
+# Único servicio que publica los puertos 80 y 443; dos perfiles (solo corre uno a la vez):
+#   --profile nginx : producción en servidor (Nginx + Certbot / Let's Encrypt)
+#   --profile caddy : pruebas locales con HTTPS automático (Caddy, ej. demo.localhost)
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    profiles: ["nginx"]
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    # Recarga cada 6h para tomar certificados renovados por Certbot sin exponer docker.sock
+    entrypoint: >
+      /bin/sh -c 'while :; do sleep 6h; nginx -t >/dev/null 2>&1 && nginx -s reload; done &
+      exec /docker-entrypoint.sh nginx -g "daemon off;"'
+    volumes:
+      # ":z" = etiqueta SELinux (necesario en RHEL/Alma/Rocky con SELinux activo)
+      - ./nginx/base.conf:/etc/nginx/conf.d/default.conf:ro,z
+      - ./nginx/sites:/etc/nginx/sites:ro,z   # un .conf por cliente (lo genera new-client.sh)
+      - certbot_certs:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    networks: [proxy]
+
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["nginx"]
+    restart: always
+    entrypoint: >
+      /bin/sh -c 'trap exit TERM;
+      while :; do sleep 12h & wait $${!}; certbot renew --webroot -w /var/www/certbot --quiet; done'
+    volumes:
+      - certbot_certs:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    networks: [proxy]
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["caddy"]
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - ./sites:/etc/caddy/sites:ro,z         # un .caddy por cliente (lo genera new-client.sh)
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [proxy]
+
+networks:
+  proxy:
+    name: proxy
+
+volumes:
+  caddy_data:
+  caddy_config:
+  certbot_certs:
+  certbot_www:

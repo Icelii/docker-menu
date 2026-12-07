@@ -1,0 +1,122 @@
+# Se levanta con:  ./new-client.sh <cliente> <dominio>
+# (equivale a: docker compose -p <cliente> -f docker-compose.prod.yml --env-file clientes/<cliente>.env up -d --build)
+#
+# Proxy compartido (carpeta proxy/: Nginx en servidor o Caddy en local)
+#                                   -> front        (nginx, Angular+Ionic)
+#                                   -> api-web      (nginx) -> api (PHP-FPM) -> db (MariaDB)
+# Solo el proxy publica puertos (80/443). db y api viven en la red privada de este cliente.
+services:
+  front:
+    build:
+      context: ${FRONT_DIR:-./FRONT-Recetario}
+      target: prod
+      args:
+        API_URL: https://${DOMINIO}/api/
+        RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
+        PUSHER_KEY: ${PUSHER_APP_KEY:-}
+        PUSHER_CLUSTER: ${PUSHER_APP_CLUSTER:-}
+        BEAMS_INSTANCE_ID: ${PUSHER_BEAMS_INSTANCE_ID:-}
+    restart: always
+    networks:
+      default:
+      proxy:
+        aliases: ["${CLIENTE}-front"]
+
+  api-web:
+    build:
+      context: ${API_DIR:-./API-Recetario}
+      target: web
+    restart: always
+    volumes:
+      - api_storage:/var/www/html/storage:ro
+    depends_on: [api]
+    networks:
+      default:
+      proxy:
+        aliases: ["${CLIENTE}-api"]
+
+  api:
+    build:
+      context: ${API_DIR:-./API-Recetario}
+      target: prod
+    restart: always
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: https://${DOMINIO}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Sesiones
+      SESSION_DRIVER: ${SESSION_DRIVER:-file}
+      SESSION_LIFETIME: ${SESSION_LIFETIME:-43200}
+      SESSION_DOMAIN: ${DOMINIO}
+      SESSION_COOKIE: ${CLIENTE}_session
+      SESSION_SECURE_COOKIE: "true"
+      SANCTUM_STATEFUL_DOMAINS: ${DOMINIO}
+      CORS_ALLOWED_ORIGINS: https://${DOMINIO},capacitor://localhost,http://localhost,https://localhost
+      BROADCAST_DRIVER: ${BROADCAST_DRIVER:-log}
+      PUSHER_APP_ID: ${PUSHER_APP_ID:-}
+      PUSHER_APP_KEY: ${PUSHER_APP_KEY:-}
+      PUSHER_APP_SECRET: ${PUSHER_APP_SECRET:-}
+      PUSHER_APP_CLUSTER: ${PUSHER_APP_CLUSTER:-us2}
+      PUSHER_BEAMS_INSTANCE_ID: ${PUSHER_BEAMS_INSTANCE_ID:-}
+      PUSHER_BEAMS_SECRET_KEY: ${PUSHER_BEAMS_SECRET_KEY:-}
+      RECAPTCHA_SECRET: ${RECAPTCHA_SECRET:-}
+      RECAPTCHA_MIN_SCORE: ${RECAPTCHA_MIN_SCORE:-0.5}
+      RECIPES_DISK: ${RECIPES_DISK:-public}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_BUCKET: ${AWS_BUCKET:-}
+      AWS_URL: ${AWS_URL:-}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+      AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-false}
+      S3_VISIBILITY: ${S3_VISIBILITY:-public}
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      MAIL_HOST: ${MAIL_HOST:-smtp.sendgrid.net}
+      MAIL_PORT: ${MAIL_PORT:-2525}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_USERNAME: ${MAIL_USERNAME:-apikey}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-${SENDGRID_API_KEY:-}}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
+    volumes:
+      - api_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit
+    profiles: ["mailtest"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"   # bandeja: http://localhost:8025 (solo desde tu PC)
+
+  db:
+    image: mariadb:11.4          # el manual usa MariaDB
+    restart: always
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  db_data:
+  api_storage:
